@@ -1,10 +1,6 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
 
-/// <summary>
-/// IPointerClickHandler interface is used to detect pointer click events.
-/// This is part of Unity's Event System.
-/// it requires UI/EventSystem on scene, and the main camera should attach PhysicsRaycaster.
 public class Target : MonoBehaviour, IPointerClickHandler
 {
     private float minSpeed = 12;
@@ -20,6 +16,9 @@ public class Target : MonoBehaviour, IPointerClickHandler
     void Start()
     {
         rb = GetComponent<Rigidbody>();
+        rb.AddForce(RandomForce(), ForceMode.Impulse);
+        rb.AddTorque(RandomTorque(), RandomTorque(), RandomTorque());
+        transform.position = RandomSpawnPos();
     }
 
     Vector3 RandomForce()
@@ -37,14 +36,27 @@ public class Target : MonoBehaviour, IPointerClickHandler
         return new Vector3(Random.Range(-xRange, xRange), ySpawnPos);
     }
 
-    // NOTE: OnPointerClick is part of IPointerClickHandler interface
     public void OnPointerClick(PointerEventData eventData)
     {
+        Debug.Log("Clicked");
 
+        var gm = FindAnyObjectByType<GameManager>();
+        gm.UpdateScore(point);
+
+        Instantiate(explosionParticle, transform.position, Quaternion.identity);
+        Destroy(this.gameObject);
     }
 
     private void OnTriggerEnter(Collider other)
     {
-
+        if (other.CompareTag("Sensor"))
+        {
+            var gm = FindAnyObjectByType<GameManager>();
+            if (gameObject.name.Contains("Good"))
+            {
+                gm.UpdateScore(-point);
+            }
+            Destroy(this.gameObject);
+        }
     }
 }
